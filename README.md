@@ -68,7 +68,7 @@ Antes de comenzar, asegúrate de tener los siguientes requisitos previos en tu s
 Para comenzar, clona este repositorio en tu máquina local usando Git:
 
 ```shell
-git clone https://github.com/saulolo/java-postgresql-mybatis-connection-exercise.git
+git clone https://github.com/saulolo/java-bd-backup-exercise.git
 ```
 
 ## Despliegue 📦
@@ -83,18 +83,15 @@ Si deseas ejecutar tu proyecto en tu propio entorno local para pruebas o desarro
 1. **Configura PostgreSQLs**: Asegúrate de tener una base de datos PostgreSQL funcionando. Crea una base de datos con
    el nombre `bd_person_la_tec_avanz` con una tabla `registros(id integer, usuario varchar, contrasena varchar)`
 
-2. **Verificar**: que el archivo `mybaties-config.xml` tiene la URL correcta: `bd_person_la_tec_avanz`.
-```java
-jdbc:postgresql://localhost:5432/bd_person_la_tec_avanz
-```
-3. **Configuración de Variables de Entorno**: Asegúrate de que tu sistema tenga configuradas las variables de entorno JAVA_HOME y PATH para que apunten a
-   tu instalación de JDK.
+2. **Configuración de Variables de Entorno**: Asegúrate de que tu sistema tenga configuradas las variables de entorno 
+JAVA_HOME y PATH para que apunten a tu instalación de JDK.
 
-4. **Compilación y Ejecución**: Para compilar y ejecutar el proyecto localmente usando Maven ejecuta el siguiente comando:
+3. **Compilación y Ejecución**: Para compilar y ejecutar el proyecto localmente usando Maven ejecuta el siguiente comando:
 ```shell
 mvn clean install
 ```
-5. **Ejecución**: Ejecutar la clase `Main.java` que lanza la ventana con la interfaz gráfica del boton de **conexión a la BD**.
+4. **Ejecución**: Ejecutar la clase `Main.java` que lanza la ventana con la interfaz gráfica de los botones de 
+**Crear Backup** y **Crear Restore**.
 
 El proyecto se ejecutará en tu servidor local en http://localhost:8080.
 
@@ -151,123 +148,158 @@ java-postgresql-mybatis-connection/
 │   └── main/
 │       ├── java/
 │       │   └── org.education/
-│       │       ├── data/
-│       │       │   └── ConnectionDAO.java
-│       │       ├── services/
-│       │       │   └── ConnectionService.java
-│       │       ├── util/
-│       │       │   └── MybatisUtil.java
+│       │       ├── backup/
+│       │       │   └── Backup.java
+│       │       ├── restore/
+│       │       │   └── Restore.java
 │       │       ├── view/
-│       │       │   └── ConnectionView.java
+│       │       │   └── BackupRestoreView.java
 │       │       └── Main.java
 │       └── resources/
-│           ├── mybaties-config.xml
-│           └── postgresql-config.xml
+│           └── db_sql/
+│               ├── bd_person_la_tec_avanz.sql
+│               └── queries.sql
 └── pom.xml
 ```
 
 - `main`: El punto de entrada de la aplicación. Es responsable de iniciar la interfaz de usuario en 
   el hilo de Swing.
-- `data:`
-    -  `ConnectionDAO.java`: Interfaz que define las operaciones de acceso a datos para la conexión.
-- `services`:
-    -  `ConnectionService.java`: Capa de servicio que implementa la lógica de negocio, actuando como intermediario entre 
-  la vista y la capa de acceso a datos.
-- `util`:
-  -  `MybatisUtil.java`: Clase de utilidad que inicializa la factoría de sesiones de MyBatis, siguiendo un patrón 
-  Singleton para asegurar una única instancia.
+- `backup/:`
+    -  `Backup.java`: Clase de utilidad que gestiona la lógica para crear una copia de seguridad. Utiliza el comando 
+  `pg_dump` de PostgreSQL para generar un archivo de respaldo.
+- `restore/`:
+    -  `Restore.java`: Clase de utilidad que maneja la lógica para restaurar una base de datos. Utiliza el comando `psql` 
+  para ejecutar el script SQL de un archivo de respaldo.
 - `view`:
-  -  `ConnectionView.java`: La capa de la vista. Contiene la interfaz de usuario Java Swing y maneja los eventos del 
-    botón, mostrando el resultado de la conexión.
-- `resources`:
-  -  `mybaties-config.xml`: El archivo de configuración principal de MyBatis, donde se especifican los detalles de la 
-    conexión a la base de datos (URL, usuario, contraseña).    
-  -  `postgresql-config.xml`: El "mapper" de MyBatis, que contiene las sentencias SQL (en este caso, una consulta para 
-  obtener la versión de PostgreSQL) asociadas a los métodos de las interfaces.
+  -  `BackupRestoreView.java`: La capa de la vista. Contiene la interfaz de usuario Java Swing y maneja los eventos de 
+  los botones Backup y Restore, mostrando el resultado del proceso.
+- `resources/db_sql/`:
+  -  `bd_person_la_tec_avanz.sql`: El archivo SQL de la base de datos a crear.    
+  -  `queries.sql`: Alguras queris de interes, utiles para manipular la base de datos.
 
 ---
-## 3. PROPERTIES FILES 🗃️
-**MyBatis** es un **framework de persistencia** que te permite simplificar la conexión con bases de datos. A diferencia de 
-otros frameworks, MyBatis te da control total sobre tu SQL, que se escribe en archivos XML o con anotaciones. Esto mantiene 
-tu código Java y tu lógica de base de datos separados.
+## 3. BACKUP Y RESTORE EN JAVA Y POSTGRESQL 🗃️
+El proceso de backup y restauración desde una aplicación Java implica ejecutar comandos externos del sistema operativo 
+para interactuar con las herramientas de línea de comandos de PostgreSQL: `pg_dump` para el **backup** y `psql` para la
+**restauración**.
+
+Esto te da un control total sobre las operaciones de administración de la base de datos, manteniendo la lógica de tu 
+aplicación separada de los detalles específicos de cada herramienta
 
 ### Beneficios Clave ✅
-- **Separación de SQL y Código Java:**: El SQL se externaliza en archivos XML, lo que te permite modificar las consultas 
-sin recompilar tu aplicación.
-- **Mapeo de Objetos**: MyBatis mapea automáticamente los resultados de las consultas SQL a objetos Java, eliminando el 
-código repetitivo.
-- **Control del SQL**: Te da la flexibilidad de escribir SQL optimizado manualmente, lo cual es ideal para consultas 
-complejas.
-- **Gestión de Conexiones**: Simplifica el manejo de conexiones y transacciones a través de sus objetos **SqlSessionFactory** 
-y **SqlSession**.
-- 
-### Flujo de la Aplicación para la Conexión a la Base de Datos 📊
+- **Automatización de Tareas**: Permite automatizar operaciones de la base de datos como el backup diario, sin la 
+necesidad de intervención manual a través de la terminal.
+- **Control del Proceso**: Tienes control total sobre los argumentos de la línea de comandos (`-U`, `-d`, `-f`, etc.), lo 
+que te permite personalizar las operaciones de acuerdo a tus necesidades.
+- **Manejo Robusto de Errores**: Al usar `ProcessBuilder` en Java, puedes capturar los códigos de salida y los flujos de 
+error de los comandos externos, lo que te permite diagnosticar y notificar al usuario sobre cualquier fallo de manera 
+eficiente.
+- **Seguridad**:  Se utiliza la variable de entorno `PGPASSWORD` para pasar la contraseña de la base de datos de manera 
+segura, evitando que esta quede expuesta en el comando del sistema.
+
+### Flujo de la Aplicación para la gestión de Backups y Restore con Java y PostgreSQLs 📊
+
 ```mermaid
 graph TD
-    subgraph View
-        ConnectionView[ConnectionView.java<br>Maneja la GUI y el evento del botón]
-    end
+  subgraph View
+    BackupRestoreView[BackupRestoreView.java<br>Maneja la GUI y los eventos de los botones]
+  end
 
-    subgraph Services
-        ConnectionService[ConnectionService.java<br>Lógica de Negocio y comunicación]
-    end
+  subgraph Business Logic
+    Backup[Backup.java<br>Lógica para el backup]
+    Restore[Restore.java<br>Lógica para la restauración]
+  end
 
-    subgraph Utilities
-        MybatisUtil[MybatisUtil.java<br>Inicializa la SqlSessionFactory]
-    end
+  subgraph System Commands
+    PgDump[pg_dump.exe<br>Herramienta de backup de PostgreSQL]
+    Psql[psql.exe<br>Herramienta de restauración de PostgreSQL]
+  end
 
-    subgraph Resources
-        mybatis-config.xml[mybaties-config.xml<br>Configuración de la conexión]
-        postgresql-config.xml[postgresql-config.xml<br>Query de SQL]
-    end
+subgraph Database Files
+DB_Source[BD de Origen<br>bd_person_la_tec_avanz]
+BackupFile[Archivo .sql<br>backupBD-clientes.sql]
+DB_Target[BD de Destino<br>backup_bd_person_la_tec_avanz]
+end
 
-    style View fill:#f9f,stroke:#333,stroke-width:2px
-    style Services fill:#fcc,stroke:#333,stroke-width:2px
-    style Utilities fill:#cfc,stroke:#333,stroke-width:2px
-    style Resources fill:#ffc,stroke:#333,stroke-width:2px
+style View fill:#f9f,stroke:#333,stroke-width:2px
+style Business  fill:#fcc,stroke:#333,stroke-width:2px
+style System  fill:#cfc,stroke:#333,stroke-width:2px
+style Database  fill:#ffc,stroke:#333,stroke-width:2px
 
-    ConnectionView -- "Presiona el botón 'Conectar a la BD'" --> ConnectionService
-    ConnectionService -- "Solicita la sesión de MyBatis" --> MybatisUtil
-    MybatisUtil -- "Lee la configuración" --> mybatis-config.xml
-    mybatis-config.xml -- "Mapea la query" --> postgresql-config.xml
-    MybatisUtil -- "Devuelve la factoría de sesión" --> ConnectionService
-    ConnectionService -- "Ejecuta la query y obtiene la versión" --> PostgreSQL[Base de Datos PostgreSQL]
-    PostgreSQL -- "Retorna resultado" --> ConnectionService
-    ConnectionService -- "Retorna resultado" --> ConnectionView
-    ConnectionView -- "Muestra el resultado en un JOptionPane" --> Usuario[(Usuario)]
+BackupRestoreView -- "Clic en 'Crear Backup'" --> Backup
+Backup -- "Ejecuta comando del sistema" --> PgDump
+PgDump -- "Lee datos" --> DB_Source
+PgDump -- "Escribe datos" --> BackupFile
+BackupFile -- "Estado y Mensaje" --> Backup
+Backup -- "Muestra mensaje" --> BackupRestoreView
 
+BackupRestoreView -- "Clic en 'Crear Restore'" --> Restore
+Restore -- "Ejecuta comando del sistema" --> Psql
+Psql -- "Lee datos" --> BackupFile
+Psql -- "Escribe datos" --> DB_Target
+BackupFile -- "Estado y Mensaje" --> Restore
+Restore -- "Muestra mensaje" --> BackupRestoreView
 ```
-El flujo se inicia en la **Capa de la Vista** `ConnectionView`, donde el usuario interactúa con la interfaz gráfica. 
-Cuando el usuario presiona el botón "Conectar a la BD", la solicitud se envía a la **Capa de Servicios** `ConnectionService`.
+El flujo del proyecto es un proceso bien definido que se puede dividir en tres etapas principales: **la interfaz de 
+usuario**, **la lógica de negocio** y **los comandos del sistema**. La interfaz de usuario `BackupRestoreView` es el punto de 
+entrada de la aplicación, donde el usuario interactúa con la aplicación. Al hacer clic en un botón, la interfaz de 
+usuario llama a la lógica de negocio correspondiente, que a su vez ejecuta los comandos del sistema necesarios para 
+realizar la tarea.
 
-En la capa de servicios, la lógica de negocio se encarga de manejar la solicitud. Para ello, llama a la clase de
-**Utilidades** `MybatisUtil` que es responsable de inicializar y proporcionar la factoría de sesiones de MyBatis. 
-La clase `MybatisUtil` lee los archivos de configuración `mybaties-config.xml` y `postgresql-config.xml` para obtener los 
-detalles de la conexión y la consulta SQL.
+### Flujo del Proceso de Backup
+1. **Inicio**: El usuario abre la aplicación, que muestra la interfaz de usuario con los botones de **Crear Backup** y
+   **Crear Restore**.
+2. **Acción del Usuario**: El usuario hace clic en el botón **Crear Backup**.
+3. **Lógica de Negocio**: La interfaz de usuario llama al método `createBackup()` de la clase `Backup`.
+4. **Ejecución del Comando**: La clase `Backup` prepara y ejecuta el comando de la línea de comandos `pg_dump.exe`, 
+pasando la información de la base de datos de origen y el nombre del archivo de destino. La contraseña se proporciona de 
+forma segura a través de la variable de entorno `PGPASSWORD`.
+5. **Proceso del Sistema**: El comando `pg_dump.exe` se conecta a la base de datos de origen, lee los datos y los escribe 
+en un archivo `.sql` en la ruta especificada.
+6. **Verificación**: La clase `Backup` espera a que el proceso `pg_dump.exe` termine y verifica su código de salida.
+7. **Retroalimentación**: Si el código de salida es `0`, la clase Backup envía un mensaje de éxito a la interfaz de usuario. 
+Si el código de salida es diferente de `0`, la clase lanza una excepción que es capturada por la interfaz de usuario, 
+mostrando un mensaje de error detallado al usuario.
 
-Una vez que se ha establecido la sesión de MyBatis, la capa de servicios ejecuta la consulta SQL para obtener la versión 
-de PostgreSQL. Finalmente, el resultado de la consulta se devuelve a la vista, donde se muestra un `JOptionPane` al usuario 
-con el estado de la conexión.
+### Flujo del Proceso de Restauración
+1. **Acción del Usuario**: El usuario hace clic en el botón `Crear Restore`.
+2. **Lógica de Negocio**: La interfaz de usuario llama al método `createRestore()` de la clase `Restore`.
+3. **Ejecución del Comando**: La clase `Restore` prepara y ejecuta el comando de la línea de comandos `psql.exe`, 
+pasando el nombre de la base de datos de destino y el archivo `.sql` de origen. Al igual que con el backup, la contraseña 
+se proporciona de forma segura a través de `PGPASSWORD`.
+4. **Proceso del Sistema**: El comando `psql.exe` se conecta a la base de datos de destino y ejecuta las sentencias `SQL` 
+del archivo para restaurar los datos y la estructura.
+5. **Verificación**: La clase `Restore` espera a que el proceso `psql.exe` termine y verifica su código de salida.
+6. **Retroalimentación**: Si el código de salida es `0`, la clase `Restore` envía un mensaje de éxito a la interfaz de 
+usuario. Si el código de salida es diferente de `0`, se lanza una excepción que es capturada por la interfaz de usuario, 
+mostrando un mensaje de error detallado al usuario.
 
-### Resumen del Flujo:
-`ConnectionView ` ➡️ `ConnectionService ` ➡️ `MybatisUtil ` ➡️ `mybatis-config.xml` & `postgresql-config.xml` ➡️ `ConnectionService ` ➡️ `PostgreSQL`
+
+### Resumen del Flujo del Proceso de Backup :
+`BackupRestoreView` ➡️ `Backup` ➡️ `pg_dump.exe` ➡️ `BD de Origen` & `Archivo .sql` ➡️ `Backup` ➡️ `BackupRestoreView`
+
+### Resumen del Flujo del Proceso de Restauración  :
+`BackupRestoreView` ➡️ `Restore` ➡️ `psql.exe` ➡️ `Archivo .sql` & `BD de Destino` ➡️ `Restore` ➡️ `BackupRestoreView`
 
 ### Métodos y Clases Principales de la API de Java en el Proyecto.
 
-| Clase                                                        | Principales Métodos                                               | Descripción                                                                                   |
-|:-------------------------------------------------------------|:------------------------------------------------------------------|:----------------------------------------------------------------------------------------------|
-| **jorg.apache.ibatis.session.SqlSessionFactory**             | `openSession()`                                                   | Crea una sesión (la conexión principal a la base de datos) para ejecutar consultas.                                      |
-| **org.apache.ibatis.session.SqlSession**                     | `selectOne(String)`                                               | Ejecuta una consulta SQL y retorna un solo resultado.                                                     |
-| **org.apache.ibatis.session.SqlSessionFactoryBuilder**       | `build(Reader)`                                                   | Construye una instancia de `SqlSessionFactory` desde un archivo de configuración.                                          |
-| **org.apache.ibatis.io.Resources**                           | `getResourceAsReader(String)`                                     | Carga un recurso desde el classpath y lo retorna como un `Reader`.                                 |
-| **java.io.Reader**                                           | `close()`                                                         | Representa un flujo de caracteres para leer los archivos de configuración.                                 |
-| **javax.swing.JFrame**                                       | `setTitle(String)`                                                | Establece el título que aparecerá en la barra superior de la ventana de la aplicación.        |
-|                                                              | `add(Component)`                                                  | Agrega un componente (como un `JPanel` o un `JButton`) a la ventana.                          |
-|                                                              | `pack()`                                                          | Redimensiona la ventana para que se ajuste a los tamaños preferidos de todos sus componentes. |
-|                                                              | `setVisible(boolean)`                                             | Hace que la ventana de la aplicación sea visible u oculta.                                    |
-| **javax.swing.JButton**                                      | `addActionListener(ActionListener)`                               | Representa el botón; su método principal maneja los clics.                                    |
-| **javax.swing.JOptionPane**                                  | `showMessageDialog(parentComponent, message, title, messageType)` | Muestra cuadros de diálogo al usuario                                                         |
-| **java.awt.event.ActionListener**                            | `actionPerformed(ActionEvent`                                     | Define la acción a ejecutar cuando ocurre un evento.                                          |
+| Clase                             | Principales Métodos                                                     | Descripción                                                                                                                                                             |
+|:----------------------------------|:------------------------------------------------------------------------|:------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| **java.lang.ProcessBuilder**      | `start()`                                                               | Inicia un proceso externo.                                                                                                                                              |
+|                                   | `directory(File)`                                                       | Establece el directorio de trabajo para ese proceso.                                                                                                                    |
+|                                   | `redirectErrorStream(boolean)`                                          | Fusiona los flujos de salida de error y estándar para que se puedan leer juntos..                                                                                       |
+| **ojava.lang.Process**            | `waitFor()`                                                             | Espera a que el proceso externo termine su ejecución y devuelve su código de salida (`0` si tuvo éxito).                                                                |
+|                                   | `getInputStream()`                                                      | Proporciona un flujo de entrada para leer la salida estándar del proceso (lo que el comando imprime en la consola).                                                     |
+|                                   | `getInputStream()getInputStream()`                                      | Proporciona un flujo de entrada para leer la salida de error estándar del proceso, útil para diagnosticar fallos.                                                       |
+| **java.io.BufferedReader**        | `readLine()`                                                            | Lee la salida de un proceso externo (por ejemplo, los mensajes de error de `pg_dump`).                                                                                  |
+| **java.io.File**                  | `getAbsolutePath()`                                                     | Se utiliza para manejar rutas de archivos y directorios de forma independiente del sistema operativo.                                                                   |
+| **javax.swing.JFrame**            | `setTitle(String)`                                                      | Establece el título que aparecerá en la barra superior de la ventana de la aplicación.                                                                                  |
+|                                   | `add(Component)`                                                        | Agrega un componente (como un `JPanel` o un `JButton`) a la ventana.                                                                                                    |
+|                                   | `pack()`                                                                | Redimensiona la ventana para que se ajuste a los tamaños preferidos de todos sus componentes.                                                                           |
+|                                   | `setVisible(boolean)`                                                   | Hace que la ventana de la aplicación sea visible u oculta.                                                                                                              |
+| **javax.swing.JButton**           | `addActionListener(ActionListener)`                                     | Representa el botón; su método principal maneja los clics.                                                                                                              |
+| **javax.swing.JOptionPane**       | `showMessageDialog(parentComponent, message, title, messageType)`       | Muestra cuadros de diálogo al usuario                                                                                                                                   |
+| **java.awt.event.ActionListener** | `actionPerformed(ActionEvent`                                           | Define la acción a ejecutar cuando ocurre un evento.                                                                                                                    |
 
 ---
 ## 4. CONTRIBUYENDO 🖇️
@@ -388,14 +420,14 @@ Si tienes preguntas, comentarios o sugerencias, no dudes en ponerte en contacto 
 ### METADATOS DEL DOCUMENTO 📄
 
 
-| Campo                    | Detalles                                                                                    |
-|:-------------------------|:--------------------------------------------------------------------------------------------|
-| **Título**               | GUÍA RÁPIDA DEL PROYECTO: CONEXIÓN CON MYBATIS EN JAVA Y POSTGRESQL                         |
-| **Autor(es)**            | Saul Echeverri                                                                              |
-| **Versión**              | 1.0.0                                                                                       |
-| **Fecha de Creación**    | 07 de Septiembe de 2025                                                                     |
-| **Última Actualización** | 07 de Septiembe de 2025                                                                     |
-| **Notas Adicionales**    | Documento base para referencia rápida de la conexión a una BD usando un archivo porperties. |
+| Campo                    | Detalles                                                                                       |
+|:-------------------------|:-----------------------------------------------------------------------------------------------|
+| **Título**               | GUÍA RÁPIDA DEL PROYECTO: BACKUP Y RESTAURACIÓN DE BD EN JAVA Y POSTGRESQL                     |
+| **Autor(es)**            | Saul Echeverri                                                                                 |
+| **Versión**              | 1.0.0                                                                                          |
+| **Fecha de Creación**    | 09 de Septiembe de 2025                                                                        |
+| **Última Actualización** | 09 de Septiembe de 2025                                                                        |
+| **Notas Adicionales**    | Documento base para referencia rápida del proceos de backup y restore desde Java a PostgreSQL. |
 
 ---
 
